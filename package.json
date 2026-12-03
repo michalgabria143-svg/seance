@@ -1,0 +1,21 @@
+{
+  "name": "seance",
+  "version": "0.1.0",
+  "description": "Anonymous random text chat with a Halloween theme.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "vitest run --passWithNoTests"
+  },
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "express": "^5.3.0",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0",
+    "socket.io-client": "^4.8.4",
+    "vitest": "^5.1.2"
+  }
+}

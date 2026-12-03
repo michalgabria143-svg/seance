@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>Séance — talk to a spirit</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/socket.io/socket.io.js" defer></script>
+  <script src="/client.js" defer></script>
+</head>
+<body>
+  <div id="app" class="container" data-screen="landing">
+
+    <!-- ============ Landing screen ============ -->
+    <section id="screen-landing" class="screen screen-landing"data-screen-name="landing">
+      <header>
+        <h1>Séance</h1>
+        <p class="tagline">Speak with a wandering spirit. No names. No traces.</p>
+      </header>
+
+      <section aria-labelledby="rules-heading">
+        <h2 id="rules-heading">The rules of the séance</h2>
+        <ul class="rules-list">
+          <li>You are matched with another visitor at random.</li>
+          <li>Messages vanish after 30 seconds, like ghosts.</li>
+          <li>You must be 18 or older to enter.</li>
+          <li>Share no personal information — you know only a spirit.</li>
+        </ul>
+      </section>
+
+      <form id="landing-form" onsubmit="return false;">
+        <div class="age-confirm">
+          <input type="checkbox" id="age-checkbox" name="age" />
+          <label for="age-checkbox">I confirm I am 18 or older and accept the rules of the séance.</label>
+        </div>
+        <button type="button" id="summon-btn" class="btn btn-primary" disabled>Summon a spirit</button>
+        <p id="summon-error" class="error" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- ============ Waiting screen ============ -->
+    <section id="screen-waiting" class="screen screen-waiting"data-screen-name="waiting" hidden>
+      <h1>Waiting for a spirit…</h1>
+      <p id="waiting-indicator" class="waiting-indicator" role="status" aria-live="polite">
+        <span class="candle" aria-hidden="true">🕯</span>
+        Summoning… a spirit will answer soon.
+      </p>
+      <button type="button" id="cancel-btn" class="btn">Cancel</button>
+    </section>
+
+    <!-- ============ Chat screen ============ -->
+    <section id="screen-chat" class="screen screen-chat"data-screen-name="chat" hidden>
+      <header class="chat-header">
+        <h1>Spirit</h1>
+        <p class="chat-partner-note">A wandering spirit has answered.</p>
+      </header>
+
+      <ol id="message-list" class="message-list" role="log" aria-live="polite" aria-label="Conversation"></ol>
+
+      <form id="chat-form" class="chat-input composer"onsubmit="return false;">
+        <label for="message-input" class="visually-hidden">Message</label>
+        <input type="text" id="message-input" maxlength="500" autocomplete="off"
+               placeholder="Whisper to the spirit…" />
+        <button type="button" id="send-btn" class="btn btn-primary">Send</button>
+      </form>
+
+      <p id="message-error" class="error" role="status" aria-live="polite"></p>
+
+      <nav class="chat-actions btn-row"aria-label="Chat controls">
+        <button type="button" id="next-btn" class="btn">Next spirit</button>
+        <button type="button" id="leave-btn" class="btn">Leave</button>
+        <button type="button" id="report-btn" class="btn btn-danger">Report and leave</button>
+      </nav>
+    </section>
+
+    <!-- ============ Departed-notice screen ============ -->
+    <section id="screen-departed" class="screen screen-departed"data-screen-name="departed" hidden>
+      <h1>The spirit has departed</h1>
+      <p>Your conversation has ended. The veil is quiet once more.</p>
+      <form onsubmit="return false;">
+        <button type="button" id="summon-again-btn" class="btn btn-primary">Summon again</button>
+      </form>
+    </section>
+
+    <!-- Hidden live region for connection / summon errors -->
+    <div id="live-region" class="visually-hidden" role="status" aria-live="polite"></div>
+
+  </div>
+</body>
+</html>

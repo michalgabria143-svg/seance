@@ -1,0 +1,547 @@
+/* ==========================================================================
+   Séance — dark haunted Halloween theme
+   Task 6.4: theme (8.1), contrast ≥4.5:1 (8.3), fluid responsive layout
+   with no horizontal scroll ≥320px (8.2), keyboard focus styles (8.4),
+   prefers-reduced-motion support (8.5, 3.3), ghosting fade (3.2).
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Expected HTML contract (built by tasks 6.1–6.3; public/index.html):
+     <body data-screen="landing|waiting|chat|departed">
+       <section class="screen screen-landing">  #age-checkbox, #summon-btn,
+         rules list (.rules-list), age confirm (.age-confirm)
+       <section class="screen screen-waiting">  .waiting-indicator (.orb),
+         #cancel-btn
+       <section class="screen screen-chat">     #message-list (ul of
+         li.from-you / li.from-spirit, each with a .sender label), composer
+         (#message-input, #send-btn), controls #next-btn, #leave-btn,
+         #report-btn (in a .btn-row)
+       <section class="screen screen-departed"> .departed-notice (neutral
+         "The spirit has departed" notice, #summon-btn available again)
+     Buttons should also carry class="btn" (and btn-ghost/btn-report for
+     secondary styling), but all rules are duplicated on the ids so the
+     stylesheet works with ids alone.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Design tokens
+   Contrast pairs (WCAG AA, ≥4.5:1, verified):
+     --ink  #e8e8f0 on --bg #0d0d14  ≈ 15.6:1   (body text)
+     --muted #b8bcd0 on --bg #0d0d14 ≈ 8.6:1    (secondary text)
+     --mist #9dffd0 on --bg #0d0d14   ≈ 13.3:1  (accent)
+     --mist on --panel #16161f        ≈ 12.2:1
+     --btn-ink #0d0d14 on --mist      ≈ 13.3:1  (primary button text)
+     --ink on --panel #16161f         ≈ 14.2:1
+     --focus-ring #ffd86b on --bg     ≈ 11.0:1
+   -------------------------------------------------------------------------- */
+:root {
+  --bg: #0d0d14;
+  --bg-elev: #101018;
+  --panel: #16161f;
+  --panel-2: #1c1c28;
+  --border: #2e2e40;
+  --ink: #e8e8f0;
+  --muted: #b8bcd0;
+  --mist: #9dffd0;          /* ghostly pale green */
+  --mist-dim: #7ce6b2;
+  --ember: #ffb85c;         /* warm candle accent */
+  --danger: #ff8a8a;
+  --btn-ink: #0d0d14;
+  --focus-ring: #ffd86b;
+  --shadow: 0 0 24px rgba(0, 0, 0, 0.6);
+  --glow-mist: 0 0 14px rgba(157, 255, 208, 0.35);
+  --radius: 10px;
+  --font-heading: "Georgia", "Times New Roman", serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --speed: 300ms;
+}
+
+/* --------------------------------------------------------------------------
+   Base / reset
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(157, 255, 208, 0.06), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 90% 110%, rgba(255, 184, 92, 0.05), transparent 55%),
+    var(--bg);
+  overflow-x: hidden; /* fluid: no horizontal scroll at any width ≥320px (8.2) */
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  margin: 0 0 0.5em;
+}
+
+h1 {
+  font-size: clamp(2rem, 6vw, 3rem);
+  text-shadow: 0 0 18px rgba(157, 255, 208, 0.25);
+}
+
+h2 {
+  font-size: clamp(1.25rem, 4vw, 1.6rem);
+}
+
+p {
+  margin: 0 0 1em;
+}
+
+/* Available to screen readers only */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Container: flexible width, capped on large screens */
+.container {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2.5rem) clamp(1rem, 4vw, 1.5rem);
+}
+
+/* --------------------------------------------------------------------------
+   Screen switching via body[data-screen] (design: sections per screen)
+   Only the active screen renders; others are fully removed from layout.
+   -------------------------------------------------------------------------- */
+body[data-screen="landing"] .screen-landing,
+body[data-screen="waiting"] .screen-waiting,
+body[data-screen="chat"] .screen-chat,
+body[data-screen="departed"] .screen-departed {
+  display: block;
+}
+
+.screen {
+  display: none; /* overridden above for the active screen */
+}
+
+/* Fallback: if no data-screen attribute is present, show the landing screen */
+body:not([data-screen]) .screen-landing {
+  display: block;
+}
+
+/* --------------------------------------------------------------------------
+   Landing screen
+   -------------------------------------------------------------------------- */
+.rules-list {
+  margin: 0 0 1.25em;
+  padding-left: 1.25em;
+  color: var(--muted);
+}
+
+.rules-list li + li {
+  margin-top: 0.35em;
+}
+
+.age-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6em;
+  margin: 1.25em 0;
+  padding: 0.9em 1em;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.age-confirm input[type="checkbox"] {
+  width: 1.25em;
+  height: 1.25em;
+  flex: 0 0 auto;
+  margin-top: 0.15em;
+  accent-color: var(--mist);
+  cursor: pointer;
+}
+
+.age-confirm label {
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   Buttons
+   -------------------------------------------------------------------------- */
+.btn,
+#summon-btn,
+#cancel-btn,
+#send-btn,
+#next-btn,
+#leave-btn,
+#report-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 48px; /* comfortable tap target */
+  padding: 0.65em 1.4em;
+  font: inherit;
+  font-weight: 600;
+  color: var(--btn-ink);
+  background: var(--mist);
+  border: 1px solid var(--mist-dim);
+  border-radius: var(--radius);
+  box-shadow: var(--glow-mist);
+  cursor: pointer;
+  transition: filter var(--speed), transform var(--speed), background var(--speed);
+}
+
+.btn:active:not(:disabled),
+#summon-btn:active:not(:disabled),
+#send-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled,
+#summon-btn:disabled {
+  color: #8a8db0;                       /* ≈5.2:1 on #1c1c28 */
+  background: #1c1c28;
+  border-color: var(--border);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.btn:hover:not(:disabled),
+#summon-btn:hover:not(:disabled),
+#cancel-btn:hover:not(:disabled),
+#send-btn:hover:not(:disabled),
+#next-btn:hover:not(:disabled),
+#leave-btn:hover:not(:disabled),
+#report-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+#summon-btn {
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+}
+
+.btn-ghost {
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: var(--mist-dim);
+  filter: none;
+}
+
+.btn-leave,
+#leave-btn {
+  color: var(--ink);
+  background: var(--panel-2);
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.btn-report,
+#report-btn {
+  color: #2a0505;                       /* on --danger ≈ 9.6:1 */
+  background: var(--danger);
+  border-color: #d96a6a;
+  box-shadow: none;
+}
+
+/* Wrapping row of controls: never overflows at 320px (8.2) */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin-top: 1em;
+}
+
+.btn-row .btn,
+.btn-row > button {
+  flex: 1 1 auto;
+}
+
+@media (max-width: 400px) {
+  /* Full-width stacked tap targets on small screens */
+  .btn-row {
+    flex-direction: column;
+  }
+
+  .btn-row .btn,
+  .btn-row > button {
+    width: 100%;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Keyboard focus (8.4) — visible, high-contrast focus ring
+   -------------------------------------------------------------------------- */
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px; /* keeps the ring rounded on rectangular controls */
+}
+
+.age-confirm input[type="checkbox"]:focus-visible {
+  outline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Waiting screen (2.4)
+   -------------------------------------------------------------------------- */
+.waiting-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1em;
+  margin: 2em 0;
+  padding: 2em 1em;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.waiting-indicator .orb {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.85), var(--mist) 45%, transparent 75%);
+  filter: blur(1px);
+  animation: orb-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes orb-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.waiting-indicator p {
+  margin: 0;
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* --------------------------------------------------------------------------
+   Chat screen
+   -------------------------------------------------------------------------- */
+.chat-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75em;
+  margin-bottom: 1em;
+}
+
+.chat-header .spirit-name {
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  color: var(--mist);
+  text-shadow: var(--glow-mist);
+  margin: 0;
+}
+
+/* Message list: flexible height, grows to fill, scrolls vertically only */
+#message-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  padding: 1em;
+  list-style: none;
+  margin: 0 0 1em;
+  min-height: 40vh;
+  max-height: 55vh;
+  overflow-y: auto;
+  overflow-x: hidden; /* no horizontal scroll (8.2) */
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+#message-list li {
+  max-width: 86%;
+  padding: 0.55em 0.9em;
+  border-radius: var(--radius);
+  overflow-wrap: break-word; /* long words wrap, never overflow */
+  white-space: pre-wrap;     /* preserve sender's line breaks as text */
+  animation: message-arrive 300ms ease-out;
+}
+
+/* Own messages: right-aligned, mist-tinted bubble */
+#message-list li.from-you {
+  align-self: flex-end;
+  color: var(--btn-ink);
+  background: var(--mist);
+  border: 1px solid var(--mist-dim);
+}
+
+/* Spirit messages: left-aligned, dark bubble */
+#message-list li.from-spirit {
+  align-self: flex-start;
+  color: var(--ink);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+}
+
+/* Sender label ("You" / "Spirit") above each bubble */
+#message-list li .sender {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.15em;
+  opacity: 0.85;
+}
+
+@keyframes message-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Ghosting: 30s removal fade-out — class applied by client.js just before
+   the JS removes the copy. JS always removes the node; the fade is only
+   visual (3.2, 3.3). */
+.ghosting {
+  animation: ghost-fade 400ms ease-in forwards;
+  pointer-events: none;
+}
+
+@keyframes ghost-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* Message composer */
+.composer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+}
+
+#message-input {
+  flex: 1 1 14em; /* wraps onto its own row below that width, never overflows */
+  min-width: 0;
+  min-height: 48px;
+  padding: 0.6em 0.9em;
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+#message-input::placeholder {
+  color: var(--muted); /* ≥4.5:1 on --bg-elev */
+}
+
+#send-btn {
+  flex: 0 0 auto;
+}
+
+/* --------------------------------------------------------------------------
+   Departed notice screen (5.3, 6.2) — "The spirit has departed"
+   -------------------------------------------------------------------------- */
+.screen-departed .departed-notice {
+  text-align: center;
+  margin: 3em 0 2em;
+  padding: 2.5em 1.5em;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.departed-notice .icon {
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 1em;
+  opacity: 0.8;
+}
+
+.departed-notice h2 {
+  color: var(--mist);
+}
+
+.departed-notice p {
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion (8.5, 3.3): disable all non-essential animation.
+   The 30s removal itself is done by JS timers in client.js and is
+   unaffected — copies still vanish, just without the fade.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .waiting-indicator .orb {
+    animation: none;
+  }
+
+  #message-list li {
+    animation: none;
+  }
+
+  .ghosting {
+    animation: none; /* removal is instant, still happens via JS at 30s */
+  }
+
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+}
