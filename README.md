@@ -2,6 +2,8 @@
 
 Anonymous random text chat with a Halloween theme. Summon a spirit, talk to a stranger, and watch every message fade away.
 
+**Live app:** https://seance-qxe0.onrender.com (free hosting; the first visit after a quiet period can take about a minute)
+
 ## Features
 
 - Random one-to-one text matching; the other person is only ever "Spirit"
