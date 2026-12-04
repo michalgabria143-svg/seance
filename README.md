@@ -33,7 +33,6 @@ npm test
 ## Built with Kiro
 
 The project was built spec-first in Kiro IDE. The requirements, design and task list are in [`.kiro/specs/seance`](.kiro/specs/seance).
-
 ## License
 
 [MIT](LICENSE)
